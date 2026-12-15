@@ -1,0 +1,32 @@
+name: Monthly repository maintenance
+on:
+  schedule:
+    - cron: '43 5 11 * *'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/repository-maintenance.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Validate native JavaScript modules without executing them
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s index.html
+          count=0
+          while IFS= read -r -d '' file; do
+            node --input-type=module --check < "$file"
+            count=$((count+1))
+          done < <(git ls-files -z -- 'src/*.js')
+          test "$count" -gt 0
+          echo "JavaScript modules validated: $count"
